@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  passwordHash String
+  name         String
+  role         String         @default("STUDENT")
+  createdAt    DateTime       @default(now())
+  courses      Course[]       @relation("InstructorCourses")
+  enrollments  Enrollment[]
+  attempts     Attempt[]
+  tutorThreads TutorThread[]
+}
+
+model Course {
+  id           String         @id @default(cuid())
+  title        String
+  description  String
+  published    Boolean        @default(false)
+  instructorId String
+  instructor   User           @relation("InstructorCourses", fields: [instructorId], references: [id], onDelete: Cascade)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  lessons      Lesson[]
+  enrollments  Enrollment[]
+  assessments  Assessment[]
+  tutorThreads TutorThread[]
+}
+
+model Lesson {
+  id          String           @id @default(cuid())
+  courseId    String
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title       String
+  content     String
+  order       Int
+  assessments Assessment[]
+  progress    LessonProgress[]
+}
+
+model Enrollment {
+  id        String           @id @default(cuid())
+  userId    String
+  courseId  String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt DateTime         @default(now())
+  progress  LessonProgress[]
+
+  @@unique([userId, courseId])
+}
+
+model LessonProgress {
+  id           String     @id @default(cuid())
+  enrollmentId String
+  lessonId     String
+  completedAt  DateTime   @default(now())
+  enrollment   Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  lesson       Lesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, lessonId])
+}
+
+model Assessment {
+  id        String     @id @default(cuid())
+  courseId  String
+  lessonId  String?
+  title     String
+  type      String     @default("QUIZ")
+  course    Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson    Lesson?    @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  questions Question[]
+  attempts  Attempt[]
+}
+
+model Question {
+  id           String     @id @default(cuid())
+  assessmentId String
+  prompt       String
+  choices      String
+  correctIndex Int
+  explanation  String?
+  order        Int        @default(0)
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+}
+
+model Attempt {
+  id           String     @id @default(cuid())
+  assessmentId String
+  userId       String
+  answers      String
+  score        Float
+  submittedAt  DateTime   @default(now())
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TutorThread {
+  id        String         @id @default(cuid())
+  courseId  String
+  userId    String
+  lessonId  String?
+  title     String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  course    Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  TutorMessage[]
+}
+
+model TutorMessage {
+  id        String      @id @default(cuid())
+  threadId  String
+  role      String
+  content   String
+  createdAt DateTime    @default(now())
+  thread    TutorThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+}

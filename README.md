@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# VertexLearn AI
 
-## Getting Started
+AI-powered Learning Management System MVP with personalized courses, an intelligent tutor, automated assessments, and role-based dashboards.
 
-First, run the development server:
+## Stack
+
+- Next.js (App Router) + TypeScript + Tailwind CSS
+- Prisma + SQLite
+- Auth.js (NextAuth v5) credentials
+- OpenAI for AI tutor and quiz generation
+- Recharts for instructor analytics
+
+## Quick start
 
 ```bash
+cd VertexLearnAI
+npm install
+cp .env.example .env   # set AUTH_SECRET; optionally OPENAI_API_KEY
+npx prisma db push
+npm run seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Demo accounts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Role | Email | Password |
+|------|-------|----------|
+| Student | `student@vertexlearn.ai` | `demo1234` |
+| Instructor | `instructor@vertexlearn.ai` | `demo1234` |
 
-## Learn More
+## Features
 
-To learn more about Next.js, take a look at the following resources:
+- **Courses** — instructors create/publish courses and lessons; students browse and enroll
+- **AI Tutor** — lesson-aware chat (requires `OPENAI_API_KEY`; graceful message if unset)
+- **Assessments** — MCQ quizzes with auto-grading; AI generate or manual authoring
+- **Dashboards** — student progress and instructor enrollment/score analytics
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Environment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+DATABASE_URL="file:./dev.db"
+AUTH_SECRET="generate-a-long-random-string"
+OPENAI_API_KEY=""
+OPENAI_MODEL="gpt-4o-mini"
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Without `OPENAI_API_KEY`, the rest of the app works; tutor/generate endpoints return a clear fallback.
