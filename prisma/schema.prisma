@@ -8,41 +8,41 @@ datasource db {
 }
 
 model User {
-  id           String         @id @default(cuid())
-  email        String         @unique
+  id           String        @id @default(cuid())
+  email        String        @unique
   passwordHash String
   name         String
-  role         String         @default("STUDENT")
-  createdAt    DateTime       @default(now())
-  courses      Course[]       @relation("InstructorCourses")
-  enrollments  Enrollment[]
+  role         String        @default("STUDENT")
+  createdAt    DateTime      @default(now())
   attempts     Attempt[]
+  courses      Course[]      @relation("InstructorCourses")
+  enrollments  Enrollment[]
   tutorThreads TutorThread[]
 }
 
 model Course {
-  id           String         @id @default(cuid())
+  id           String        @id @default(cuid())
   title        String
   description  String
-  published    Boolean        @default(false)
+  published    Boolean       @default(false)
   instructorId String
-  instructor   User           @relation("InstructorCourses", fields: [instructorId], references: [id], onDelete: Cascade)
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
-  lessons      Lesson[]
-  enrollments  Enrollment[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
   assessments  Assessment[]
+  instructor   User          @relation("InstructorCourses", fields: [instructorId], references: [id], onDelete: Cascade)
+  enrollments  Enrollment[]
+  lessons      Lesson[]
   tutorThreads TutorThread[]
 }
 
 model Lesson {
   id          String           @id @default(cuid())
   courseId    String
-  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
   title       String
   content     String
   order       Int
   assessments Assessment[]
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
   progress    LessonProgress[]
 }
 
@@ -50,9 +50,9 @@ model Enrollment {
   id        String           @id @default(cuid())
   userId    String
   courseId  String
-  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
   createdAt DateTime         @default(now())
+  course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   progress  LessonProgress[]
 
   @@unique([userId, courseId])
@@ -76,9 +76,9 @@ model Assessment {
   title     String
   type      String     @default("QUIZ")
   course    Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  lesson    Lesson?    @relation(fields: [lessonId], references: [id], onDelete: SetNull)
-  questions Question[]
+  lesson    Lesson?    @relation(fields: [lessonId], references: [id])
   attempts  Attempt[]
+  questions Question[]
 }
 
 model Question {
@@ -111,9 +111,9 @@ model TutorThread {
   title     String?
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
+  messages  TutorMessage[]
   course    Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
   user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  messages  TutorMessage[]
 }
 
 model TutorMessage {

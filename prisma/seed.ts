@@ -1,53 +1,17 @@
 import { PrismaClient } from "@prisma/client";
-import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
-async function main() {
-  await prisma.tutorMessage.deleteMany();
-  await prisma.tutorThread.deleteMany();
-  await prisma.attempt.deleteMany();
-  await prisma.question.deleteMany();
-  await prisma.assessment.deleteMany();
-  await prisma.lessonProgress.deleteMany();
-  await prisma.enrollment.deleteMany();
-  await prisma.lesson.deleteMany();
-  await prisma.course.deleteMany();
-  await prisma.user.deleteMany();
-
-  const passwordHash = await bcrypt.hash("demo1234", 10);
-
-  const instructor = await prisma.user.create({
-    data: {
-      email: "instructor@vertexlearn.ai",
-      name: "Ava Chen",
-      role: "INSTRUCTOR",
-      passwordHash,
-    },
-  });
-
-  const student = await prisma.user.create({
-    data: {
-      email: "student@vertexlearn.ai",
-      name: "Jordan Lee",
-      role: "STUDENT",
-      passwordHash,
-    },
-  });
-
-  const mlCourse = await prisma.course.create({
-    data: {
-      title: "Intro to Machine Learning",
-      description:
-        "Build intuition for supervised learning, model evaluation, and practical workflows used in modern AI products.",
-      published: true,
-      instructorId: instructor.id,
-      lessons: {
-        create: [
-          {
-            title: "What is Machine Learning?",
-            order: 1,
-            content: `# What is Machine Learning?
+const courses = [
+  {
+    title: "Intro to Machine Learning",
+    description:
+      "Build intuition for supervised learning, model evaluation, and practical workflows used in modern AI products.",
+    lessons: [
+      {
+        title: "What is Machine Learning?",
+        order: 1,
+        content: `# What is Machine Learning?
 
 Machine learning lets systems improve from data instead of hard-coded rules.
 
@@ -61,11 +25,11 @@ Given examples (features → labels), a model learns a function that generalizes
 
 ## Why it matters for education
 Adaptive tutors and personalized quizzes are classic supervised + retrieval patterns: predict what a learner needs next, then explain it clearly.`,
-          },
-          {
-            title: "Features, Labels, and Datasets",
-            order: 2,
-            content: `# Features, Labels, and Datasets
+      },
+      {
+        title: "Features, Labels, and Datasets",
+        order: 2,
+        content: `# Features, Labels, and Datasets
 
 ## Features
 Measurable inputs: quiz scores, time-on-task, prior knowledge tags.
@@ -79,11 +43,11 @@ The target you want to predict: pass/fail, mastery level, next best lesson.
 - Check class balance for assessments
 
 Good features beat fancy models. Start simple, measure, then iterate.`,
-          },
-          {
-            title: "Evaluating Models",
-            order: 3,
-            content: `# Evaluating Models
+      },
+      {
+        title: "Evaluating Models",
+        order: 3,
+        content: `# Evaluating Models
 
 Accuracy alone can mislead when classes are imbalanced.
 
@@ -98,26 +62,18 @@ Accuracy alone can mislead when classes are imbalanced.
 2. Train a simple model
 3. Compare metrics on held-out data
 4. Inspect errors before shipping to learners`,
-          },
-        ],
       },
-    },
-    include: { lessons: true },
-  });
-
-  const writingCourse = await prisma.course.create({
-    data: {
-      title: "Academic Writing with AI Feedback",
-      description:
-        "Learn structure, clarity, and argument — with an AI tutor that coaches instead of rewriting your essay for you.",
-      published: true,
-      instructorId: instructor.id,
-      lessons: {
-        create: [
-          {
-            title: "Thesis and Structure",
-            order: 1,
-            content: `# Thesis and Structure
+    ],
+  },
+  {
+    title: "Academic Writing with AI Feedback",
+    description:
+      "Learn structure, clarity, and argument — with an AI tutor that coaches instead of rewriting your essay for you.",
+    lessons: [
+      {
+        title: "Thesis and Structure",
+        order: 1,
+        content: `# Thesis and Structure
 
 A strong paper starts with a clear claim.
 
@@ -131,11 +87,11 @@ A strong paper starts with a clear claim.
 2. Evidence paragraphs (claim → evidence → analysis)
 3. Counterargument
 4. Conclusion that advances the claim`,
-          },
-          {
-            title: "Evidence and Analysis",
-            order: 2,
-            content: `# Evidence and Analysis
+      },
+      {
+        title: "Evidence and Analysis",
+        order: 2,
+        content: `# Evidence and Analysis
 
 Evidence without analysis is a list. Analysis without evidence is speculation.
 
@@ -143,11 +99,11 @@ Evidence without analysis is a list. Analysis without evidence is speculation.
 **Claim** → **Evidence** → **Warrant** (why the evidence supports the claim)
 
 Ask: "So what?" after every quote or data point.`,
-          },
-          {
-            title: "Revision Loops",
-            order: 3,
-            content: `# Revision Loops
+      },
+      {
+        title: "Revision Loops",
+        order: 3,
+        content: `# Revision Loops
 
 Great writing is rewritten writing.
 
@@ -158,101 +114,201 @@ Use a tutor to:
 - Suggest tighter verbs
 
 Do **not** ask it to ghostwrite the essay. Keep your voice; tighten your reasoning.`,
-          },
-        ],
       },
-    },
-    include: { lessons: true },
+    ],
+  },
+];
+
+const quizQuestions = [
+  {
+    order: 1,
+    prompt:
+      "Which paradigm uses labeled examples to learn a mapping from inputs to outputs?",
+    choices: [
+      "Unsupervised learning",
+      "Supervised learning",
+      "Reinforcement learning",
+      "Random search",
+    ],
+    correctIndex: 1,
+    explanation:
+      "Supervised learning trains on labeled input-to-output pairs.",
+  },
+  {
+    order: 2,
+    prompt: "Why can accuracy be misleading?",
+    choices: [
+      "It is slow to compute",
+      "It ignores class imbalance",
+      "It requires GPUs",
+      "It only works for images",
+    ],
+    correctIndex: 1,
+    explanation:
+      "With imbalanced classes, predicting the majority class can produce high accuracy but poor usefulness.",
+  },
+  {
+    order: 3,
+    prompt:
+      "What should you establish before shipping a fancy model?",
+    choices: [
+      "A majority-class or simple-rule baseline",
+      "A production Kubernetes cluster",
+      "A marketing landing page",
+      "A larger embedding dimension",
+    ],
+    correctIndex: 0,
+    explanation:
+      "Baselines tell you whether complexity is actually helping.",
+  },
+];
+
+async function main() {
+  const instructorEmail = "nityagupta070@gmail.com";
+
+  const instructor = await prisma.user.findUnique({
+    where: { email: instructorEmail },
   });
 
-  const mlLessons = mlCourse.lessons.sort((a, b) => a.order - b.order);
+  if (!instructor) {
+    throw new Error(
+      `Account ${instructorEmail} was not found. Register on the live website first, then run the seed again.`
+    );
+  }
 
-  const assessment = await prisma.assessment.create({
-    data: {
-      courseId: mlCourse.id,
-      lessonId: mlLessons[0]?.id,
-      title: "ML Foundations Quiz",
-      questions: {
-        create: [
-          {
-            order: 1,
-            prompt: "Which paradigm uses labeled examples to learn a mapping from inputs to outputs?",
-            choices: JSON.stringify([
-              "Unsupervised learning",
-              "Supervised learning",
-              "Reinforcement learning",
-              "Random search",
-            ]),
-            correctIndex: 1,
-            explanation:
-              "Supervised learning trains on labeled input→output pairs.",
-          },
-          {
-            order: 2,
-            prompt: "Why can accuracy be misleading?",
-            choices: JSON.stringify([
-              "It is slow to compute",
-              "It ignores class imbalance",
-              "It requires GPUs",
-              "It only works for images",
-            ]),
-            correctIndex: 1,
-            explanation:
-              "With imbalanced classes, predicting the majority class yields high accuracy but poor usefulness.",
-          },
-          {
-            order: 3,
-            prompt: "What should you establish before shipping a fancy model?",
-            choices: JSON.stringify([
-              "A majority-class or simple-rule baseline",
-              "A production Kubernetes cluster",
-              "A marketing landing page",
-              "A larger embedding dimension",
-            ]),
-            correctIndex: 0,
-            explanation:
-              "Baselines tell you whether complexity is actually helping.",
-          },
-        ],
-      },
-    },
-  });
-
-  const enrollment = await prisma.enrollment.create({
-    data: {
-      userId: student.id,
-      courseId: mlCourse.id,
-    },
-  });
-
-  if (mlLessons[0]) {
-    await prisma.lessonProgress.create({
-      data: {
-        enrollmentId: enrollment.id,
-        lessonId: mlLessons[0].id,
-      },
+  // Change only the role. Existing password and profile data are preserved.
+  if (instructor.role !== "INSTRUCTOR") {
+    await prisma.user.update({
+      where: { email: instructorEmail },
+      data: { role: "INSTRUCTOR" },
     });
   }
 
-  await prisma.attempt.create({
-    data: {
-      assessmentId: assessment.id,
-      userId: student.id,
-      answers: JSON.stringify({}),
-      score: 67,
+  console.log(`Instructor account verified: ${instructorEmail}`);
+
+  const seededCourses: { id: string; title: string }[] = [];
+
+  for (const courseData of courses) {
+    let course = await prisma.course.findFirst({
+      where: {
+        title: courseData.title,
+        instructorId: instructor.id,
+      },
+    });
+
+    if (!course) {
+      course = await prisma.course.create({
+        data: {
+          title: courseData.title,
+          description: courseData.description,
+          published: true,
+          instructorId: instructor.id,
+        },
+      });
+      console.log(`Created course: ${course.title}`);
+    } else {
+      console.log(`Course already exists: ${course.title}`);
+    }
+
+    for (const lessonData of courseData.lessons) {
+      const existingLesson = await prisma.lesson.findFirst({
+        where: {
+          courseId: course.id,
+          order: lessonData.order,
+        },
+      });
+
+      if (!existingLesson) {
+        await prisma.lesson.create({
+          data: {
+            ...lessonData,
+            courseId: course.id,
+          },
+        });
+        console.log(`  Created lesson: ${lessonData.title}`);
+      } else {
+        console.log(`  Lesson already exists: ${lessonData.title}`);
+      }
+    }
+
+    seededCourses.push(course);
+  }
+
+  const mlCourse = seededCourses.find(
+    (course) => course.title === "Intro to Machine Learning"
+  );
+
+  if (!mlCourse) {
+    throw new Error("Machine Learning course could not be found.");
+  }
+
+  const firstLesson = await prisma.lesson.findFirst({
+    where: { courseId: mlCourse.id, order: 1 },
+  });
+
+  let assessment = await prisma.assessment.findFirst({
+    where: {
+      courseId: mlCourse.id,
+      title: "ML Foundations Quiz",
     },
   });
 
-  console.log("Seeded VertexLearn AI demo data");
-  console.log("  instructor@vertexlearn.ai / demo1234");
-  console.log("  student@vertexlearn.ai / demo1234");
-  console.log(`  Courses: ${mlCourse.title}, ${writingCourse.title}`);
+  if (!assessment) {
+    assessment = await prisma.assessment.create({
+      data: {
+        courseId: mlCourse.id,
+        lessonId: firstLesson?.id,
+        title: "ML Foundations Quiz",
+        type: "QUIZ",
+      },
+    });
+    console.log("Created ML Foundations Quiz");
+  } else {
+    if (!assessment.lessonId && firstLesson) {
+      assessment = await prisma.assessment.update({
+        where: { id: assessment.id },
+        data: { lessonId: firstLesson.id },
+      });
+    }
+    console.log("ML Foundations Quiz already exists");
+  }
+
+  for (const question of quizQuestions) {
+    const existingQuestion = await prisma.question.findFirst({
+      where: {
+        assessmentId: assessment.id,
+        order: question.order,
+      },
+    });
+
+    if (!existingQuestion) {
+      await prisma.question.create({
+        data: {
+          assessmentId: assessment.id,
+          order: question.order,
+          prompt: question.prompt,
+          choices: JSON.stringify(question.choices),
+          correctIndex: question.correctIndex,
+          explanation: question.explanation,
+        },
+      });
+      console.log(`  Created quiz question ${question.order}`);
+    } else {
+      console.log(`  Quiz question ${question.order} already exists`);
+    }
+  }
+
+  console.log("\nVertexLearnAI seed completed successfully.");
+  console.log("Existing users and learning records were preserved.");
+  console.log("Courses: 2");
+  console.log("Lessons: 6");
+  console.log("Quiz questions: 3");
 }
 
 main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
+  .catch((error) => {
+    console.error("Seed failed:", error);
+    process.exitCode = 1;
   })
   .finally(async () => {
     await prisma.$disconnect();
